@@ -9,6 +9,7 @@ Estudiante: **Santiago Ignacio Osorio Valdés** · Profesor: Gabriel Toro · 202
 
 - Vista del trabajador: https://kult-equipos-ucab.netlify.app/#/actividades
 - Panel de RRHH: https://kult-equipos-ucab.netlify.app/#/rrhh
+- Formación en seguridad y salud: https://kult-equipos-ucab.netlify.app/#/rrhh/sst
 - Clima y participación: https://kult-equipos-ucab.netlify.app/#/rrhh/clima
 - Modo demo sin conexión (plan B): https://kult-equipos-ucab.netlify.app/?demo
 
@@ -28,6 +29,7 @@ Una app web inspirada en Kult (app venezolana de eventos) con dos vistas:
 **Para RRHH**
 - Crea actividades (tipo, fecha, lugar, cupo y área a la que van dirigidas) y comparte el enlace.
 - **Control de entrada**: valida el código de cada trabajador y marca la asistencia.
+- **Formación obligatoria en seguridad y salud laboral (LOPCYMAT)**: las charlas de tipo «Seguridad y salud» suman horas a cada trabajador con entrada validada. RRHH fija la meta de horas, ve quién está atrasado y qué área va peor, descarga el reporte en CSV para una inspección y emite una constancia imprimible por trabajador.
 - **Tablero de clima** con análisis automático:
   - *Lectura de clima*: clasifica cada comentario como positivo, neutro o negativo (análisis de sentimiento con un léxico en español) y calcula un índice de −100 a +100.
   - *Predicción de asistencia*: estima cuántos confirmados asistirán según el historial de actividades del mismo tipo.
@@ -48,8 +50,8 @@ Una app web inspirada en Kult (app venezolana de eventos) con dos vistas:
 
 El esquema está en [`supabase/schema.sql`](supabase/schema.sql):
 
-- **actividades**: título, tipo, descripción, fecha, hora, lugar, cupo y área dirigida.
-- **inscripciones**: actividad, nombre, correo, área, intereses, código de entrada y si asistió. Un mismo correo no puede confirmar dos veces la misma actividad.
+- **actividades**: título, tipo, descripción, fecha, hora, duración en horas, lugar, cupo y área dirigida.
+- **inscripciones**: actividad, nombre, correo, área, intereses, código de entrada y si asistió. Un mismo correo no puede confirmar dos veces la misma actividad. La columna `persona` (hash del correo) permite sumar las horas de cada trabajador sin exponer su correo.
 - **opiniones**: actividad, área, puntaje de 1 a 5 y comentario (anónimas).
 
 Los datos de ejemplo son de **Industrias Delta, C.A.**, una empresa ficticia de unos 110 trabajadores ([`supabase/seed.sql`](supabase/seed.sql), generado con `node scripts/generar-seed.mjs`).
@@ -73,7 +75,7 @@ src/
   analisis.js        lectura de clima, predicción de asistencia y recomendaciones
   demoData.js        datos de ejemplo de Industrias Delta
   pages/             Inicio, Actividades, ActividadPublica, PanelRRHH,
-                     NuevaActividad, GestionActividad, Clima
+                     NuevaActividad, GestionActividad, FormacionSST, Clima
 supabase/            schema.sql y seed.sql
 scripts/             generador de seed.sql
 ```
