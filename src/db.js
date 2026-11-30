@@ -2,18 +2,18 @@
 // si no (por ejemplo, sin internet el día de la demo), funciona en "modo demo"
 // guardando en el navegador con los datos de ejemplo de Industrias Delta.
 import { createClient } from '@supabase/supabase-js'
-import { generarDatos } from './demoData'
+import { generarDatos, personaDe } from './demoData'
 
 const URL = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
-const COLS_INS = 'id, actividad_id, nombre, area, intereses, codigo, asistio, creada_en'
+const COLS_INS = 'id, actividad_id, persona, nombre, area, intereses, codigo, asistio, creada_en'
 const forzarDemo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo')
 
 export const supabase = URL && KEY && !forzarDemo ? createClient(URL, KEY) : null
 export const modo = supabase ? 'supabase' : 'demo'
 
 // ---------- modo demo (navegador) ----------
-const LS = 'kult-equipos-demo-v1'
+const LS = 'kult-equipos-demo-v3'
 function leer() {
   try {
     const raw = localStorage.getItem(LS)
@@ -81,7 +81,7 @@ export async function inscribir(i) {
   if (d.inscripciones.some(x => x.actividad_id === datos.actividad_id && x.correo === datos.correo)) {
     throw new Error('Ese correo ya está confirmado en esta actividad.')
   }
-  const nueva = { ...datos, id: uuid(), codigo: codigo(), asistio: false, creada_en: new Date().toISOString() }
+  const nueva = { ...datos, id: uuid(), persona: personaDe(datos.correo), codigo: codigo(), asistio: false, creada_en: new Date().toISOString() }
   d.inscripciones.push(nueva); guardar(d)
   return nueva
 }

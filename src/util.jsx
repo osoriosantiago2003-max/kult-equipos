@@ -12,7 +12,7 @@ export function fechaLarga(fecha, hora) {
   return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}${h ? ` · ${hh}:${mm} ${ampm}` : ''}`
 }
 
-export const EMOJI_TIPO = { 'Integración': '🤝', 'Bienestar': '🧘', 'Deporte': '🏆', 'Formación': '📚', 'Celebración': '🎉', 'Voluntariado': '🌱' }
+export const EMOJI_TIPO = { 'Integración': '🤝', 'Bienestar': '🧘', 'Deporte': '🏆', 'Formación': '📚', 'Celebración': '🎉', 'Voluntariado': '🌱', 'Seguridad y salud': '🦺' }
 
 export function pct(x) { return x == null ? '—' : `${Math.round(x * 100)} %` }
 

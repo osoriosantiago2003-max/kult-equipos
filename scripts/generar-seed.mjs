@@ -15,7 +15,7 @@ const filas = (tabla, cols, datos) => datos.length
 const sql = [
   '-- Datos de ejemplo: Industrias Delta, C.A. (empresa ficticia). Generado por scripts/generar-seed.mjs',
   'truncate opiniones, inscripciones, actividades;',
-  filas('actividades', ['id', 'titulo', 'tipo', 'descripcion', 'fecha', 'hora', 'lugar', 'cupo', 'area_dirigida', 'creada_en'], actividades),
+  filas('actividades', ['id', 'titulo', 'tipo', 'descripcion', 'fecha', 'hora', 'lugar', 'cupo', 'area_dirigida', 'duracion_horas', 'creada_en'], actividades),
   filas('inscripciones', ['id', 'actividad_id', 'nombre', 'correo', 'area', 'intereses', 'codigo', 'asistio', 'creada_en'], inscripciones),
   filas('opiniones', ['id', 'actividad_id', 'area', 'puntaje', 'comentario', 'creada_en'], opiniones),
 ].join('\n')

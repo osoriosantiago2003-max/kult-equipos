@@ -8,7 +8,10 @@ export const AREAS = ['Producción', 'Mantenimiento', 'Logística', 'Administrac
 // Número de trabajadores por área (para medir el alcance de las actividades)
 export const PLANTILLA = { 'Producción': 34, 'Mantenimiento': 14, 'Logística': 16, 'Administración': 14, 'Ventas': 16, 'Talento Humano': 8, 'Tecnología': 10 }
 
-export const TIPOS = ['Integración', 'Bienestar', 'Deporte', 'Formación', 'Celebración', 'Voluntariado']
+export const TIPOS = ['Integración', 'Bienestar', 'Deporte', 'Formación', 'Celebración', 'Voluntariado', 'Seguridad y salud']
+
+// Meta de horas de formación en seguridad y salud laboral por trabajador (la define cada empresa)
+export const META_SST_HORAS = 4
 
 export const INTERESES = ['Deporte', 'Bienestar', 'Formación', 'Celebraciones', 'Voluntariado', 'Arte y cultura', 'Familia']
 
@@ -32,6 +35,13 @@ const COMENTARIOS = {
   1: ['Muy mala organización, no volvería.', 'Fue un desastre, nadie sabía qué hacer.'],
 }
 
+// Identificador anónimo de la persona en modo demo (en Supabase es md5 del correo)
+export function personaDe(correo) {
+  let h = 5381
+  for (const c of correo.toLowerCase()) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0
+  return 'p' + h.toString(16)
+}
+
 function fechaISO(d) { return d.toISOString().slice(0, 10) }
 
 export function generarDatos() {
@@ -53,36 +63,40 @@ export function generarDatos() {
   }
 
   const plan = [
-    // [titulo, tipo, fecha, hora, lugar, cupo, area, descripcion, tasaInscripcion, tasaAsistencia, calidad]
-    ['Bienvenida a los nuevos ingresos', 'Formación', '2026-10-09', '09:00', 'Sala de reuniones, planta 1', 40, 'Toda la empresa', 'Inducción y desayuno para conocer a quienes se sumaron en el trimestre.', 0.22, 0.9, 4.3],
-    ['Torneo de bolas criollas', 'Deporte', '2026-10-23', '16:00', 'Cancha del club Los Ríos', 60, 'Toda la empresa', 'Equipos mixtos entre áreas. Hay premio para el primer lugar.', 0.38, 0.78, 4.5],
-    ['Yoga de los viernes', 'Bienestar', '2026-11-06', '17:00', 'Terraza administrativa', 25, 'Toda la empresa', 'Clase de yoga para principiantes. Trae ropa cómoda.', 0.2, 0.7, 4.0],
-    ['Día de la familia Delta', 'Integración', '2026-11-14', '10:00', 'Parque recreacional del Este', 200, 'Toda la empresa', 'Juegos para niños, almuerzo y actividades para toda la familia.', 0.62, 0.81, 4.6],
-    ['Taller de finanzas personales', 'Formación', '2026-11-20', '14:00', 'Auditorio', 50, 'Toda la empresa', 'Cómo organizar tu presupuesto y ahorrar. Dictado por un asesor externo.', 0.27, 0.6, 3.1],
-    ['Siembra en el parque', 'Voluntariado', '2026-11-27', '08:00', 'Parque del Este', 40, 'Toda la empresa', 'Jornada de voluntariado ambiental junto a la comunidad.', 0.18, 0.72, 4.4],
-    ['Pausa activa en planta', 'Bienestar', '2026-12-04', '10:30', 'Planta 2, zona de descanso', 45, 'Producción', 'Estiramientos guiados de 20 minutos para el personal de planta.', 0.4, 0, 0],
-    ['Fiesta de fin de año Delta 2026', 'Celebración', '2026-12-12', '19:00', 'Salón Los Cedros', 220, 'Toda la empresa', 'Cena, música en vivo y reconocimientos del año. Puedes ir con un acompañante.', 0.7, 0, 0],
-    ['Intercambio de regalos por área', 'Integración', '2026-12-18', '15:00', 'Cada área en su espacio', 150, 'Toda la empresa', 'Amigo secreto por área con un monto sugerido.', 0.45, 0, 0],
+    // [titulo, tipo, fecha, hora, lugar, cupo, area, descripcion, tasaInscripcion, tasaAsistencia, calidad, duracionHoras]
+    ['Bienvenida a los nuevos ingresos', 'Formación', '2026-10-09', '09:00', 'Sala de reuniones, planta 1', 40, 'Toda la empresa', 'Inducción y desayuno para conocer a quienes se sumaron en el trimestre.', 0.22, 0.9, 4.3, 3],
+    ['Uso correcto de los equipos de protección personal', 'Seguridad y salud', '2026-10-16', '08:00', 'Auditorio', 120, 'Toda la empresa', 'Charla obligatoria del Comité de Seguridad y Salud Laboral sobre cascos, guantes, protección auditiva y calzado.', 0.75, 0.82, 3.9, 2],
+    ['Torneo de bolas criollas', 'Deporte', '2026-10-23', '16:00', 'Cancha del club Los Ríos', 60, 'Toda la empresa', 'Equipos mixtos entre áreas. Hay premio para el primer lugar.', 0.38, 0.78, 4.5, 3],
+    ['Simulacro de evacuación', 'Seguridad y salud', '2026-11-05', '10:00', 'Todas las plantas', 120, 'Toda la empresa', 'Simulacro general con las brigadas de emergencia. Se cuenta como formación práctica.', 0.85, 0.88, 4.1, 2],
+    ['Yoga de los viernes', 'Bienestar', '2026-11-06', '17:00', 'Terraza administrativa', 25, 'Toda la empresa', 'Clase de yoga para principiantes. Trae ropa cómoda.', 0.2, 0.7, 4.0, 1],
+    ['Día de la familia Delta', 'Integración', '2026-11-14', '10:00', 'Parque recreacional del Este', 200, 'Toda la empresa', 'Juegos para niños, almuerzo y actividades para toda la familia.', 0.62, 0.81, 4.6, 6],
+    ['Ergonomía en el puesto de trabajo', 'Seguridad y salud', '2026-11-19', '14:00', 'Sala de reuniones, planta 1', 60, 'Toda la empresa', 'Posturas, pausas y ajuste del puesto para prevenir lesiones. Dictado por el delegado de prevención.', 0.45, 0.7, 3.6, 2],
+    ['Taller de finanzas personales', 'Formación', '2026-11-20', '14:00', 'Auditorio', 50, 'Toda la empresa', 'Cómo organizar tu presupuesto y ahorrar. Dictado por un asesor externo.', 0.27, 0.6, 3.1, 2],
+    ['Siembra en el parque', 'Voluntariado', '2026-11-27', '08:00', 'Parque del Este', 40, 'Toda la empresa', 'Jornada de voluntariado ambiental junto a la comunidad.', 0.18, 0.72, 4.4, 4],
+    ['Pausa activa en planta', 'Bienestar', '2026-12-04', '10:30', 'Planta 2, zona de descanso', 45, 'Producción', 'Estiramientos guiados de 20 minutos para el personal de planta.', 0.4, 0, 0, 0.5],
+    ['Primeros auxilios básicos', 'Seguridad y salud', '2026-12-09', '08:30', 'Auditorio', 60, 'Toda la empresa', 'Taller práctico con la Cruz Roja: RCP, heridas y quemaduras. Cupo limitado.', 0.4, 0, 0, 3],
+    ['Fiesta de fin de año Delta 2026', 'Celebración', '2026-12-12', '19:00', 'Salón Los Cedros', 220, 'Toda la empresa', 'Cena, música en vivo y reconocimientos del año. Puedes ir con un acompañante.', 0.7, 0, 0, 5],
+    ['Intercambio de regalos por área', 'Integración', '2026-12-18', '15:00', 'Cada área en su espacio', 150, 'Toda la empresa', 'Amigo secreto por área con un monto sugerido.', 0.45, 0, 0, 2],
   ]
 
   const actividades = [], inscripciones = [], opiniones = []
   const hoy = '2026-12-01'
-  plan.forEach(([titulo, tipo, fecha, hora, lugar, cupo, area_dirigida, descripcion, tIns, tAsis, calidad], k) => {
+  plan.forEach(([titulo, tipo, fecha, hora, lugar, cupo, area_dirigida, descripcion, tIns, tAsis, calidad, duracion_horas], k) => {
     const aid = id()
     const creada = new Date(fecha); creada.setDate(creada.getDate() - 14)
-    actividades.push({ id: aid, titulo, tipo, descripcion, fecha, hora, lugar, cupo, area_dirigida, creada_en: creada.toISOString() })
+    actividades.push({ id: aid, titulo, tipo, descripcion, fecha, hora, lugar, cupo, area_dirigida, duracion_horas, creada_en: creada.toISOString() })
     const pasada = fecha < hoy
     // Producción y Mantenimiento participan menos en actividades fuera de planta (patrón que el panel detecta)
     const sesgo = { 'Producción': 0.55, 'Mantenimiento': 0.6, 'Logística': 0.85, 'Administración': 1.25, 'Ventas': 1.15, 'Talento Humano': 1.4, 'Tecnología': 1.05 }
     const candidatos = personas.filter(p => area_dirigida === 'Toda la empresa' || p.area === area_dirigida)
     let n = 0
     for (const p of candidatos) {
-      const factor = area_dirigida === 'Toda la empresa' ? sesgo[p.area] : 1.6
+      const factor = tipo === 'Seguridad y salud' ? (p.area === 'Producción' || p.area === 'Mantenimiento' ? 1.05 : 0.95) : area_dirigida === 'Toda la empresa' ? sesgo[p.area] : 1.6
       if (r() < tIns * factor && n < cupo) {
         n++
         const asistio = pasada && r() < tAsis
         const codigo = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(r() * 32)]).join('')
-        inscripciones.push({ id: id(), actividad_id: aid, nombre: p.nombre, correo: p.correo, area: p.area, intereses: p.intereses, codigo, asistio, creada_en: creada.toISOString() })
+        inscripciones.push({ id: id(), actividad_id: aid, nombre: p.nombre, correo: p.correo, persona: personaDe(p.correo), area: p.area, intereses: p.intereses, codigo, asistio, creada_en: creada.toISOString() })
         if (asistio && r() < 0.55) {
           let puntaje = Math.round(calidad + (r() - 0.5) * 2.2)
           puntaje = Math.max(1, Math.min(5, puntaje))
