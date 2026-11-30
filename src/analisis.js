@@ -117,7 +117,7 @@ export function recomendaciones({ actividades, inscripciones, opiniones, areas, 
     }
   }
   // c) Áreas con baja participación (menos del 70 % del promedio de la empresa)
-  const pasadas = actividades.filter(a => esPasada(a) && a.area_dirigida === 'Toda la empresa')
+  const pasadas = actividades.filter(a => esPasada(a) && a.area_dirigida === 'Toda la empresa' && a.tipo !== 'Seguridad y salud')
   const idsP = new Set(pasadas.map(a => a.id))
   const part = participacionPorArea(inscripciones.filter(i => idsP.has(i.actividad_id)), areas, plantilla, pasadas.length).filter(p => p.tasa != null)
   const totalTrab = Object.values(plantilla || {}).reduce((s, n) => s + n, 0)

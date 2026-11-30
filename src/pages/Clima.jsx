@@ -12,7 +12,7 @@ export default function Clima() {
   if (cargando || error) return <Estado cargando={cargando} error={error} />
   const { a, i, o } = datos
   const clima = resumenClima(o)
-  const pasadasEmpresa = a.filter(x => esPasada(x) && x.area_dirigida === 'Toda la empresa')
+  const pasadasEmpresa = a.filter(x => esPasada(x) && x.area_dirigida === 'Toda la empresa' && x.tipo !== 'Seguridad y salud')
   const pasadasIds = new Set(a.filter(x => esPasada(x)).map(x => x.id))
   const insPasadas = i.filter(x => pasadasIds.has(x.actividad_id))
   const idsEmp = new Set(pasadasEmpresa.map(x => x.id))
@@ -61,7 +61,7 @@ export default function Clima() {
       <div className="grid g2" style={{ marginTop: 14 }}>
         <div className="card">
           <h3>Participación por área</h3>
-          <p className="muted small" style={{ marginTop: 0 }}>Qué porcentaje del personal de cada área confirma, en promedio, en cada actividad abierta a toda la empresa. Promedio de la empresa: <b>{pct(mediaTasa)}</b>.</p>
+          <p className="muted small" style={{ marginTop: 0 }}>Qué porcentaje del personal de cada área confirma, en promedio, en cada actividad voluntaria abierta a toda la empresa (no cuenta las charlas obligatorias de seguridad). Promedio de la empresa: <b>{pct(mediaTasa)}</b>.</p>
           {part.map(p => (
             <div key={p.area} style={{ margin: '10px 0' }}>
               <div className="row between small"><span>{p.area}</span><span><b>{pct(p.tasa)}</b> <span className="muted">· {p.total} trabajadores</span></span></div>
