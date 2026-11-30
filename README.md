@@ -77,4 +77,4 @@ scripts/             generador de seed.sql
 
 - No tiene inicio de sesión: el panel de RRHH está abierto para la demo. En una versión real cada empresa tendría su cuenta y roles.
 - El análisis de sentimiento usa reglas y un léxico, no un modelo entrenado. Es simple, pero explicable: RRHH puede ver por qué un comentario se clasificó así.
-- Los datos personales se limitan a nombre, correo y área. Las opiniones no guardan el nombre.
+- Los datos personales se limitan a nombre, correo y área. Las opiniones no guardan el nombre, y la base de datos no deja leer los correos desde la app pública ni modificar nada de una confirmación salvo la asistencia (permisos por columna en Supabase).

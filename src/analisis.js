@@ -83,7 +83,7 @@ export function participacionPorArea(inscripciones, areas, plantilla, nActividad
     const ins = inscripciones.filter(i => i.area === area)
     const total = plantilla?.[area] || null
     const tasa = total && nActividades ? ins.length / (total * nActividades) : null
-    return { area, confirmaciones: ins.length, asistencias: ins.filter(i => i.asistio).length, personas: new Set(ins.map(i => i.correo)).size, total, tasa }
+    return { area, confirmaciones: ins.length, asistencias: ins.filter(i => i.asistio).length, personas: new Set(ins.map(i => i.nombre + i.area)).size, total, tasa }
   })
 }
 

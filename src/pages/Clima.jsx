@@ -43,7 +43,7 @@ export default function Clima() {
         <div className="kpi"><div className="l">Índice de clima</div><div className="v" style={{ color: clima.indice >= 30 ? 'var(--success)' : clima.indice >= 0 ? 'var(--warning)' : 'var(--error)' }}>{clima.indice > 0 ? '+' : ''}{clima.indice}</div><div className="s">% positivos − % negativos</div></div>
         <div className="kpi"><div className="l">Satisfacción promedio</div><div className="v">★ {clima.promedio.toFixed(1)}</div><div className="s">{clima.total} opiniones</div></div>
         <div className="kpi"><div className="l">Asistencia histórica</div><div className="v">{pct(tasa)}</div><div className="s">de los que confirman, asisten</div></div>
-        <div className="kpi"><div className="l">Personas alcanzadas</div><div className="v">{new Set(insPasadas.map(x => x.correo)).size}</div><div className="s">de {Object.values(PLANTILLA).reduce((s, n) => s + n, 0)} trabajadores</div></div>
+        <div className="kpi"><div className="l">Personas alcanzadas</div><div className="v">{new Set(insPasadas.map(x => x.nombre + x.area)).size}</div><div className="s">de {Object.values(PLANTILLA).reduce((s, n) => s + n, 0)} trabajadores</div></div>
       </div>
 
       <h2>Recomendaciones para RRHH</h2>

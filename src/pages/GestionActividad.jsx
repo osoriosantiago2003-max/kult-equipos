@@ -111,7 +111,7 @@ export default function GestionActividad({ id }) {
             <tbody>
               {lista.map(x => (
                 <tr key={x.id}>
-                  <td>{x.nombre}<div className="muted small">{x.correo}</div></td>
+                  <td>{x.nombre}</td>
                   <td>{x.area}</td>
                   <td style={{ fontWeight: 700, letterSpacing: '0.1em' }}>{x.codigo}</td>
                   <td><button className={'btn sm ' + (x.asistio ? '' : 'ghost')} onClick={() => alternar(x)}>{x.asistio ? '✓ Asistió' : 'Marcar'}</button></td>

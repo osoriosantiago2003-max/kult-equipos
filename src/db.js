@@ -6,6 +6,7 @@ import { generarDatos } from './demoData'
 
 const URL = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+const COLS_INS = 'id, actividad_id, nombre, area, intereses, codigo, asistio, creada_en'
 const forzarDemo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo')
 
 export const supabase = URL && KEY && !forzarDemo ? createClient(URL, KEY) : null
@@ -65,7 +66,7 @@ export async function crearActividad(a) {
 
 export async function listarInscripciones(actividadId) {
   if (supabase) {
-    let consulta = supabase.from('inscripciones').select('*').order('creada_en')
+    let consulta = supabase.from('inscripciones').select(COLS_INS).order('creada_en')
     if (actividadId) consulta = consulta.eq('actividad_id', actividadId)
     return q(consulta)
   }
@@ -75,7 +76,7 @@ export async function listarInscripciones(actividadId) {
 
 export async function inscribir(i) {
   const datos = { ...i, correo: i.correo.trim().toLowerCase(), nombre: i.nombre.trim() }
-  if (supabase) return q(supabase.from('inscripciones').insert(datos).select().single())
+  if (supabase) return q(supabase.from('inscripciones').insert(datos).select(COLS_INS).single())
   const d = leer()
   if (d.inscripciones.some(x => x.actividad_id === datos.actividad_id && x.correo === datos.correo)) {
     throw new Error('Ese correo ya está confirmado en esta actividad.')
@@ -86,7 +87,7 @@ export async function inscribir(i) {
 }
 
 export async function marcarAsistencia(id, asistio) {
-  if (supabase) return q(supabase.from('inscripciones').update({ asistio }).eq('id', id).select().single())
+  if (supabase) return q(supabase.from('inscripciones').update({ asistio }).eq('id', id).select(COLS_INS).single())
   const d = leer()
   const x = d.inscripciones.find(i => i.id === id)
   if (x) { x.asistio = asistio; guardar(d) }

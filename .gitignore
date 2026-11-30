@@ -5,3 +5,4 @@ dist
 .db-password.txt
 .DS_Store
 .netlify
+supabase/.temp
