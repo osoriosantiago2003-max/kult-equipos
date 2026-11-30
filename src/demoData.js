@@ -1,0 +1,93 @@
+// Datos de ejemplo: Industrias Delta, C.A. (empresa ficticia).
+// Se usan para sembrar Supabase (scripts/generar-seed.mjs) y para el modo demo sin conexión.
+
+export const EMPRESA = 'Industrias Delta, C.A.'
+
+export const AREAS = ['Producción', 'Mantenimiento', 'Logística', 'Administración', 'Ventas', 'Talento Humano', 'Tecnología']
+
+export const TIPOS = ['Integración', 'Bienestar', 'Deporte', 'Formación', 'Celebración', 'Voluntariado']
+
+export const INTERESES = ['Deporte', 'Bienestar', 'Formación', 'Celebraciones', 'Voluntariado', 'Arte y cultura', 'Familia']
+
+// Generador pseudoaleatorio con semilla, para que los datos sean siempre los mismos.
+function rng(seed) {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 4294967296
+  }
+}
+
+const NOMBRES = ['María', 'José', 'Andrea', 'Luis', 'Gabriela', 'Carlos', 'Daniela', 'Miguel', 'Valentina', 'Jesús', 'Paola', 'Ricardo', 'Mariana', 'Alejandro', 'Carolina', 'Javier', 'Fernanda', 'Rafael', 'Isabel', 'Pedro', 'Lucía', 'Manuel', 'Sofía', 'Héctor', 'Camila', 'Óscar', 'Elena', 'Gustavo', 'Natalia', 'Rodrigo', 'Verónica', 'Ángel', 'Patricia', 'Diego', 'Rosa', 'Eduardo', 'Adriana', 'Fernando', 'Laura', 'Víctor']
+const APELLIDOS = ['Pérez', 'González', 'Rodríguez', 'Hernández', 'García', 'Martínez', 'López', 'Díaz', 'Ramírez', 'Torres', 'Rojas', 'Castillo', 'Mendoza', 'Silva', 'Vargas', 'Morales', 'Romero', 'Suárez', 'Gutiérrez', 'Medina']
+
+const COMENTARIOS = {
+  5: ['Excelente actividad, nos sirvió mucho para conocernos entre áreas.', 'Me encantó, ojalá se repita pronto.', 'Muy bien organizada y divertida, gracias a Talento Humano.', 'Increíble ambiente, me sentí parte del equipo.', 'Súper útil y motivador.'],
+  4: ['Buena actividad, aunque el horario podría mejorar.', 'Me gustó bastante, fue agradable compartir con otros compañeros.', 'Bien organizada, solo faltó un poco más de tiempo.', 'Interesante y entretenida.'],
+  3: ['Estuvo normal, nada fuera de lo común.', 'Regular, la idea es buena pero se puede mejorar.', 'Estuvo bien pero empezó tarde.'],
+  2: ['Poco organizada, hubo mucha espera.', 'El lugar era incómodo y hacía mucho calor.', 'Me pareció aburrida y muy larga.'],
+  1: ['Muy mala organización, no volvería.', 'Fue un desastre, nadie sabía qué hacer.'],
+}
+
+function fechaISO(d) { return d.toISOString().slice(0, 10) }
+
+export function generarDatos() {
+  const r = rng(2026)
+  const pick = (arr) => arr[Math.floor(r() * arr.length)]
+  const id = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(r() * 16).toString(16))
+
+  // Plantilla de personas (unos 120 trabajadores)
+  const personas = []
+  const pesosArea = { 'Producción': 34, 'Mantenimiento': 14, 'Logística': 16, 'Administración': 14, 'Ventas': 16, 'Talento Humano': 8, 'Tecnología': 10 }
+  for (const area of AREAS) {
+    for (let i = 0; i < pesosArea[area]; i++) {
+      const nombre = `${pick(NOMBRES)} ${pick(APELLIDOS)}`
+      const correo = `${nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ /g, '.')}${personas.length}@industriasdelta.com`
+      const intereses = INTERESES.filter(() => r() < 0.32)
+      if (!intereses.length) intereses.push(pick(INTERESES))
+      personas.push({ nombre, correo, area, intereses })
+    }
+  }
+
+  const plan = [
+    // [titulo, tipo, fecha, hora, lugar, cupo, area, descripcion, tasaInscripcion, tasaAsistencia, calidad]
+    ['Bienvenida a los nuevos ingresos', 'Formación', '2026-10-09', '09:00', 'Sala de reuniones, planta 1', 40, 'Toda la empresa', 'Inducción y desayuno para conocer a quienes se sumaron en el trimestre.', 0.22, 0.9, 4.3],
+    ['Torneo de bolas criollas', 'Deporte', '2026-10-23', '16:00', 'Cancha del club Los Ríos', 60, 'Toda la empresa', 'Equipos mixtos entre áreas. Hay premio para el primer lugar.', 0.38, 0.78, 4.5],
+    ['Yoga de los viernes', 'Bienestar', '2026-11-06', '17:00', 'Terraza administrativa', 25, 'Toda la empresa', 'Clase de yoga para principiantes. Trae ropa cómoda.', 0.2, 0.7, 4.0],
+    ['Día de la familia Delta', 'Integración', '2026-11-14', '10:00', 'Parque recreacional del Este', 200, 'Toda la empresa', 'Juegos para niños, almuerzo y actividades para toda la familia.', 0.62, 0.81, 4.6],
+    ['Taller de finanzas personales', 'Formación', '2026-11-20', '14:00', 'Auditorio', 50, 'Toda la empresa', 'Cómo organizar tu presupuesto y ahorrar. Dictado por un asesor externo.', 0.27, 0.6, 3.1],
+    ['Siembra en el parque', 'Voluntariado', '2026-11-27', '08:00', 'Parque del Este', 40, 'Toda la empresa', 'Jornada de voluntariado ambiental junto a la comunidad.', 0.18, 0.72, 4.4],
+    ['Pausa activa en planta', 'Bienestar', '2026-12-04', '10:30', 'Planta 2, zona de descanso', 45, 'Producción', 'Estiramientos guiados de 20 minutos para el personal de planta.', 0.4, 0, 0],
+    ['Fiesta de fin de año Delta 2026', 'Celebración', '2026-12-12', '19:00', 'Salón Los Cedros', 220, 'Toda la empresa', 'Cena, música en vivo y reconocimientos del año. Puedes ir con un acompañante.', 0.7, 0, 0],
+    ['Intercambio de regalos por área', 'Integración', '2026-12-18', '15:00', 'Cada área en su espacio', 150, 'Toda la empresa', 'Amigo secreto por área con un monto sugerido.', 0.45, 0, 0],
+  ]
+
+  const actividades = [], inscripciones = [], opiniones = []
+  const hoy = '2026-12-01'
+  plan.forEach(([titulo, tipo, fecha, hora, lugar, cupo, area_dirigida, descripcion, tIns, tAsis, calidad], k) => {
+    const aid = id()
+    const creada = new Date(fecha); creada.setDate(creada.getDate() - 14)
+    actividades.push({ id: aid, titulo, tipo, descripcion, fecha, hora, lugar, cupo, area_dirigida, creada_en: creada.toISOString() })
+    const pasada = fecha < hoy
+    // Producción y Mantenimiento participan menos en actividades fuera de planta (patrón que el panel detecta)
+    const sesgo = { 'Producción': 0.55, 'Mantenimiento': 0.6, 'Logística': 0.85, 'Administración': 1.25, 'Ventas': 1.15, 'Talento Humano': 1.4, 'Tecnología': 1.05 }
+    const candidatos = personas.filter(p => area_dirigida === 'Toda la empresa' || p.area === area_dirigida)
+    let n = 0
+    for (const p of candidatos) {
+      const factor = area_dirigida === 'Toda la empresa' ? sesgo[p.area] : 1.6
+      if (r() < tIns * factor && n < cupo) {
+        n++
+        const asistio = pasada && r() < tAsis
+        const codigo = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(r() * 32)]).join('')
+        inscripciones.push({ id: id(), actividad_id: aid, nombre: p.nombre, correo: p.correo, area: p.area, intereses: p.intereses, codigo, asistio, creada_en: creada.toISOString() })
+        if (asistio && r() < 0.55) {
+          let puntaje = Math.round(calidad + (r() - 0.5) * 2.2)
+          puntaje = Math.max(1, Math.min(5, puntaje))
+          const comentario = r() < 0.8 ? pick(COMENTARIOS[puntaje]) : ''
+          opiniones.push({ id: id(), actividad_id: aid, area: p.area, puntaje, comentario, creada_en: new Date(fecha).toISOString() })
+        }
+      }
+    }
+  })
+  return { actividades, inscripciones, opiniones }
+}
