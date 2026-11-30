@@ -1,0 +1,80 @@
+# Kult Equipos
+
+Prototipo para que el área de **Recursos Humanos** organice sus actividades de integración y bienestar (fiestas, torneos, clases, inducciones) y mida su efecto en el clima laboral.
+
+Proyecto final de la cátedra **Inteligencia Artificial y Aplicaciones** · Escuela de Relaciones Industriales · Universidad Católica Andrés Bello (UCAB).
+Estudiante: **Santiago Ignacio Osorio Valdés** · Profesor: Gabriel Toro · 2026.
+
+🔗 **App en vivo:** _(URL de Netlify)_
+
+## El problema
+
+Las empresas organizan actividades para su gente con grupos de WhatsApp, formularios y hojas de cálculo. Cuando terminan, nadie puede decir con datos quién participó, qué áreas se quedaron fuera ni si la actividad sirvió para mejorar el clima. Sin esa información, RRHH no puede justificar el presupuesto ni decidir qué organizar después.
+
+## La solución
+
+Una app web inspirada en Kult (app venezolana de eventos) con dos vistas:
+
+**Para el trabajador**
+- Ve las actividades próximas y confirma su asistencia con nombre, correo, área e intereses.
+- Recibe un **código personal de entrada**.
+- Después de la actividad, la califica de 1 a 5 y deja un comentario **anónimo** (solo se guarda su área).
+
+**Para RRHH**
+- Crea actividades (tipo, fecha, lugar, cupo y área a la que van dirigidas) y comparte el enlace.
+- **Control de entrada**: valida el código de cada trabajador y marca la asistencia.
+- **Tablero de clima** con análisis automático:
+  - *Lectura de clima*: clasifica cada comentario como positivo, neutro o negativo (análisis de sentimiento con un léxico en español) y calcula un índice de −100 a +100.
+  - *Predicción de asistencia*: estima cuántos confirmados asistirán según el historial de actividades del mismo tipo.
+  - *Participación por área*: detecta las áreas que participan menos que el promedio.
+  - *Recomendaciones*: qué tipo de actividad repetir, cuál revisar y qué intereses del personal aún no se atienden.
+
+## Tecnología
+
+| Herramienta | Uso |
+|---|---|
+| **Claude Code** | Todo el código se construyó desde la terminal con Claude Code. |
+| **React + Vite** | Interfaz web (frontend). |
+| **Supabase** | Base de datos Postgres: tablas `actividades`, `inscripciones` y `opiniones`, con validaciones y políticas RLS. |
+| **GitHub** | Repositorio con el historial de construcción. |
+| **Netlify** | Despliegue público; cada cambio en `main` se publica solo. |
+
+## Base de datos
+
+El esquema está en [`supabase/schema.sql`](supabase/schema.sql):
+
+- **actividades**: título, tipo, descripción, fecha, hora, lugar, cupo y área dirigida.
+- **inscripciones**: actividad, nombre, correo, área, intereses, código de entrada y si asistió. Un mismo correo no puede confirmar dos veces la misma actividad.
+- **opiniones**: actividad, área, puntaje de 1 a 5 y comentario (anónimas).
+
+Los datos de ejemplo son de **Industrias Delta, C.A.**, una empresa ficticia de unos 110 trabajadores ([`supabase/seed.sql`](supabase/seed.sql), generado con `node scripts/generar-seed.mjs`).
+
+## Cómo correrlo en local
+
+```bash
+npm install
+cp .env.example .env.local   # completa VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY
+npm run dev
+```
+
+Sin las variables de entorno, o abriendo la app con `?demo` en la URL, funciona en **modo demo**: usa los datos de ejemplo y guarda en el navegador. Sirve como plan B si falla el internet durante la presentación.
+
+## Estructura
+
+```
+src/
+  App.jsx            navegación entre pantallas
+  db.js              conexión con Supabase (y modo demo)
+  analisis.js        lectura de clima, predicción de asistencia y recomendaciones
+  demoData.js        datos de ejemplo de Industrias Delta
+  pages/             Inicio, Actividades, ActividadPublica, PanelRRHH,
+                     NuevaActividad, GestionActividad, Clima
+supabase/            schema.sql y seed.sql
+scripts/             generador de seed.sql
+```
+
+## Límites del prototipo
+
+- No tiene inicio de sesión: el panel de RRHH está abierto para la demo. En una versión real cada empresa tendría su cuenta y roles.
+- El análisis de sentimiento usa reglas y un léxico, no un modelo entrenado. Es simple, pero explicable: RRHH puede ver por qué un comentario se clasificó así.
+- Los datos personales se limitan a nombre, correo y área. Las opiniones no guardan el nombre.
