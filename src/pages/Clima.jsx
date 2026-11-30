@@ -12,9 +12,13 @@ export default function Clima() {
   if (cargando || error) return <Estado cargando={cargando} error={error} />
   const { a, i, o } = datos
   const clima = resumenClima(o)
+  const pasadasEmpresa = a.filter(x => esPasada(x) && x.area_dirigida === 'Toda la empresa')
   const pasadasIds = new Set(a.filter(x => esPasada(x)).map(x => x.id))
   const insPasadas = i.filter(x => pasadasIds.has(x.actividad_id))
-  const part = participacionPorArea(insPasadas, AREAS, PLANTILLA)
+  const idsEmp = new Set(pasadasEmpresa.map(x => x.id))
+  const part = participacionPorArea(i.filter(x => idsEmp.has(x.actividad_id)), AREAS, PLANTILLA, pasadasEmpresa.length)
+  const maxTasa = Math.max(0.01, ...part.map(p => p.tasa || 0))
+  const mediaTasa = part.reduce((s, p) => s + p.confirmaciones, 0) / (Object.values(PLANTILLA).reduce((s, n) => s + n, 0) * Math.max(1, pasadasEmpresa.length))
   const recs = recomendaciones({ actividades: a, inscripciones: i, opiniones: o, areas: AREAS, plantilla: PLANTILLA })
   const tasa = tasaHistorica(a, i)
   const temasPos = temasFrecuentes(o, 'positivo')
@@ -56,12 +60,12 @@ export default function Clima() {
 
       <div className="grid g2" style={{ marginTop: 14 }}>
         <div className="card">
-          <h3>Alcance por área</h3>
-          <p className="muted small" style={{ marginTop: 0 }}>Porcentaje de trabajadores de cada área que participó en al menos una actividad.</p>
+          <h3>Participación por área</h3>
+          <p className="muted small" style={{ marginTop: 0 }}>Qué porcentaje del personal de cada área confirma, en promedio, en cada actividad abierta a toda la empresa. Promedio de la empresa: <b>{pct(mediaTasa)}</b>.</p>
           {part.map(p => (
             <div key={p.area} style={{ margin: '10px 0' }}>
-              <div className="row between small"><span>{p.area}</span><span><b>{pct(p.alcance)}</b> <span className="muted">· {p.personas}/{p.total}</span></span></div>
-              <div className="bar"><i style={{ width: `${Math.min(100, (p.alcance || 0) * 100)}%`, background: p.alcance < 0.5 ? 'linear-gradient(90deg,#ff3340,#ff7a82)' : undefined }} /></div>
+              <div className="row between small"><span>{p.area}</span><span><b>{pct(p.tasa)}</b> <span className="muted">· {p.total} trabajadores</span></span></div>
+              <div className="bar"><i style={{ width: `${Math.min(100, ((p.tasa || 0) / maxTasa) * 100)}%`, background: p.tasa < mediaTasa * 0.7 ? 'linear-gradient(90deg,#ff3340,#ff7a82)' : undefined }} /></div>
             </div>
           ))}
         </div>

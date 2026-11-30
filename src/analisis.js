@@ -32,13 +32,15 @@ export function sentimiento(texto, puntaje) {
 
 const VACIAS = new Set('de la el en y a los las un una que con para por del al se es fue muy me nos lo le mas más pero no sin como estuvo ser hay sus su este esta poco solo ojalá ojala'.split(' '))
 
-export function temasFrecuentes(opiniones, sentimientoBuscado, n = 5) {
+export function temasFrecuentes(opiniones, sentimientoBuscado, n = 6) {
+  // Cuenta las palabras del comentario que coinciden con el léxico del sentimiento buscado
+  const lexico = sentimientoBuscado === 'positivo' ? POSITIVAS : NEGATIVAS
   const cuenta = {}
   for (const o of opiniones) {
     if (!o.comentario || sentimiento(o.comentario, o.puntaje) !== sentimientoBuscado) continue
-    for (const w of normalizar(o.comentario).trim().split(' ')) {
+    for (const w of new Set(normalizar(o.comentario).trim().split(' '))) {
       if (w.length < 4 || VACIAS.has(w)) continue
-      cuenta[w] = (cuenta[w] || 0) + 1
+      if (lexico.some(p => !p.includes(' ') && w.startsWith(p))) cuenta[w] = (cuenta[w] || 0) + 1
     }
   }
   return Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, n).map(([palabra, veces]) => ({ palabra, veces }))
@@ -75,13 +77,13 @@ export function prediccionAsistencia(actividad, actividades, inscripciones) {
   return { confirmados, esperados: Math.round(confirmados * tasa), tasa, base }
 }
 
-export function participacionPorArea(inscripciones, areas, plantilla) {
+export function participacionPorArea(inscripciones, areas, plantilla, nActividades) {
+  // Participación promedio: confirmaciones del área / (trabajadores del área × actividades realizadas)
   return areas.map(area => {
     const ins = inscripciones.filter(i => i.area === area)
-    const asist = ins.filter(i => i.asistio).length
-    const personas = new Set(ins.map(i => i.correo)).size
     const total = plantilla?.[area] || null
-    return { area, confirmaciones: ins.length, asistencias: asist, personas, total, alcance: total ? personas / total : null }
+    const tasa = total && nActividades ? ins.length / (total * nActividades) : null
+    return { area, confirmaciones: ins.length, asistencias: ins.filter(i => i.asistio).length, personas: new Set(ins.map(i => i.correo)).size, total, tasa }
   })
 }
 
@@ -114,12 +116,16 @@ export function recomendaciones({ actividades, inscripciones, opiniones, areas, 
       break
     }
   }
-  // c) Áreas con baja participación
-  const part = participacionPorArea(inscripciones, areas, plantilla).filter(p => p.alcance != null)
-  const bajas = part.filter(p => p.alcance < 0.5).sort((a, b) => a.alcance - b.alcance)
+  // c) Áreas con baja participación (menos del 70 % del promedio de la empresa)
+  const pasadas = actividades.filter(a => esPasada(a) && a.area_dirigida === 'Toda la empresa')
+  const idsP = new Set(pasadas.map(a => a.id))
+  const part = participacionPorArea(inscripciones.filter(i => idsP.has(i.actividad_id)), areas, plantilla, pasadas.length).filter(p => p.tasa != null)
+  const totalTrab = Object.values(plantilla || {}).reduce((s, n) => s + n, 0)
+  const media = totalTrab && pasadas.length ? part.reduce((s, p) => s + p.confirmaciones, 0) / (totalTrab * pasadas.length) : 0
+  const bajas = part.filter(p => p.tasa < media * 0.7).sort((a, b) => a.tasa - b.tasa)
   if (bajas.length) {
-    const nombres = bajas.slice(0, 2).map(b => `${b.area} (${Math.round(b.alcance * 100)} %)`).join(' y ')
-    recs.push({ icono: '◎', titulo: 'Acerca las actividades a quienes menos participan', detalle: `${nombres} tienen el menor alcance. Prueba actividades en su horario o en planta, como las pausas activas.` })
+    const nombres = bajas.slice(0, 2).map(b => `${b.area} (${Math.round(b.tasa * 100)} %)`).join(' y ')
+    recs.push({ icono: '◎', titulo: 'Acerca las actividades a quienes menos participan', detalle: `${nombres} participan bastante menos que el promedio de la empresa (${Math.round(media * 100)} %). Prueba actividades en su horario o en planta, como las pausas activas.` })
   }
   return recs
 }
