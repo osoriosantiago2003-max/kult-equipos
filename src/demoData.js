@@ -5,6 +5,9 @@ export const EMPRESA = 'Industrias Delta, C.A.'
 
 export const AREAS = ['Producción', 'Mantenimiento', 'Logística', 'Administración', 'Ventas', 'Talento Humano', 'Tecnología']
 
+// Número de trabajadores por área (para medir el alcance de las actividades)
+export const PLANTILLA = { 'Producción': 34, 'Mantenimiento': 14, 'Logística': 16, 'Administración': 14, 'Ventas': 16, 'Talento Humano': 8, 'Tecnología': 10 }
+
 export const TIPOS = ['Integración', 'Bienestar', 'Deporte', 'Formación', 'Celebración', 'Voluntariado']
 
 export const INTERESES = ['Deporte', 'Bienestar', 'Formación', 'Celebraciones', 'Voluntariado', 'Arte y cultura', 'Familia']
@@ -38,7 +41,7 @@ export function generarDatos() {
 
   // Plantilla de personas (unos 120 trabajadores)
   const personas = []
-  const pesosArea = { 'Producción': 34, 'Mantenimiento': 14, 'Logística': 16, 'Administración': 14, 'Ventas': 16, 'Talento Humano': 8, 'Tecnología': 10 }
+  const pesosArea = PLANTILLA
   for (const area of AREAS) {
     for (let i = 0; i < pesosArea[area]; i++) {
       const nombre = `${pick(NOMBRES)} ${pick(APELLIDOS)}`
