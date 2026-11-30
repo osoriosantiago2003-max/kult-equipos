@@ -5,7 +5,12 @@ Prototipo para que el área de **Recursos Humanos** organice sus actividades de 
 Proyecto final de la cátedra **Inteligencia Artificial y Aplicaciones** · Escuela de Relaciones Industriales · Universidad Católica Andrés Bello (UCAB).
 Estudiante: **Santiago Ignacio Osorio Valdés** · Profesor: Gabriel Toro · 2026.
 
-🔗 **App en vivo:** _(URL de Netlify)_
+🔗 **App en vivo:** https://kult-equipos-ucab.netlify.app
+
+- Vista del trabajador: https://kult-equipos-ucab.netlify.app/#/actividades
+- Panel de RRHH: https://kult-equipos-ucab.netlify.app/#/rrhh
+- Clima y participación: https://kult-equipos-ucab.netlify.app/#/rrhh/clima
+- Modo demo sin conexión (plan B): https://kult-equipos-ucab.netlify.app/?demo
 
 ## El problema
 
