@@ -8,6 +8,7 @@ import PanelRRHH from './pages/PanelRRHH'
 import NuevaActividad from './pages/NuevaActividad'
 import GestionActividad from './pages/GestionActividad'
 import Clima from './pages/Clima'
+import FormacionSST from './pages/FormacionSST'
 
 // Enrutador mínimo basado en el hash (#/ruta) para que funcione en cualquier hosting estático.
 function useRuta() {
@@ -33,10 +34,11 @@ export default function App() {
   else if (partes[0] === 'rrhh' && partes[1] === 'nueva') pagina = <NuevaActividad />
   else if (partes[0] === 'rrhh' && partes[1] === 'actividad' && partes[2]) pagina = <GestionActividad id={partes[2]} />
   else if (partes[0] === 'rrhh' && partes[1] === 'clima') pagina = <Clima />
+  else if (partes[0] === 'rrhh' && partes[1] === 'sst') pagina = <FormacionSST />
   else if (partes[0] === 'rrhh') pagina = <PanelRRHH />
   else pagina = <div className="vacio"><h2>No encontramos esta página</h2><a className="btn" href="#/">Volver al inicio</a></div>
 
-  const on = (p) => (('/' + partes.join('/')).startsWith(p) && (p !== '/rrhh' || (partes[1] !== 'clima')) ? 'on' : '')
+  const on = (p) => (('/' + partes.join('/')).startsWith(p) && (p !== '/rrhh' || !['clima', 'sst'].includes(partes[1])) ? 'on' : '')
   return (
     <>
       <header className="topbar">
@@ -45,6 +47,7 @@ export default function App() {
           <nav className="nav">
             <a href="#/actividades" className={on('/actividad')}>Actividades</a>
             <a href="#/rrhh" className={on('/rrhh')}>Panel RRHH</a>
+            <a href="#/rrhh/sst" className={partes[1] === 'sst' ? 'on' : ''}>Formación SST</a>
             <a href="#/rrhh/clima" className={partes[1] === 'clima' ? 'on' : ''}>Clima</a>
           </nav>
           <span className={'badge-modo ' + (modo === 'supabase' ? 'live' : '')} title={modo === 'supabase' ? 'Conectado a Supabase' : 'Datos guardados en este navegador'}>

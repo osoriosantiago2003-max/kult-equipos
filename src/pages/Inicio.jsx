@@ -44,6 +44,7 @@ export default function Inicio() {
           ['La gente opina', 'Al terminar, cada asistente califica de 1 a 5 y deja un comentario, de forma anónima.'],
           ['La app lee el clima', 'Clasifica los comentarios como positivos, neutros o negativos y detecta los temas que se repiten.'],
           ['RRHH decide con datos', 'Predicción de asistencia, alcance por área y recomendaciones de qué organizar después.'],
+          ['Cumple con la formación obligatoria', 'Las charlas de seguridad y salud suman horas a cada trabajador: RRHH ve quién está atrasado y descarga el reporte o la constancia.'],
         ].map(([t, d], k) => (
           <div className="card paso" key={k}><span className="n">{k + 1}</span><div><h3>{t}</h3><div className="muted small">{d}</div></div></div>
         ))}

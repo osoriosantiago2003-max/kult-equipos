@@ -47,7 +47,7 @@ export default function GestionActividad({ id }) {
       <a href="#/rrhh" className="muted small" style={{ display: 'inline-block', marginTop: 24 }}>← Panel RRHH</a>
       <div className="row" style={{ marginTop: 14 }}><span className="pill">{EMOJI_TIPO[a.tipo]} {a.tipo}</span><span className={'pill ' + (pasada ? '' : 'ok')}>{pasada ? 'Finalizada' : 'Próxima'}</span></div>
       <h1 style={{ marginTop: 10 }}>{a.titulo}</h1>
-      <p className="muted" style={{ marginTop: 0 }}>{fechaLarga(a.fecha, a.hora)} · {a.lugar} · {a.area_dirigida}</p>
+      <p className="muted" style={{ marginTop: 0 }}>{fechaLarga(a.fecha, a.hora)} · {a.duracion_horas ?? 1} h · {a.lugar} · {a.area_dirigida}</p>
 
       <div className="grid g4">
         <div className="kpi"><div className="l">Confirmados</div><div className="v">{ins.length}</div><div className="s">de {a.cupo} cupos</div></div>
