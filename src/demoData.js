@@ -106,5 +106,33 @@ export function generarDatos() {
       }
     }
   })
-  return { actividades, inscripciones, opiniones }
+  // Correos con el código de entrada y validaciones en la puerta (con otro generador
+  // para no alterar los datos anteriores).
+  const r2 = rng(712)
+  const correos = [], validaciones = []
+  const mask = (c) => `${c[0]}***@${c.split('@')[1]}`
+  const porId = Object.fromEntries(actividades.map(a => [a.id, a]))
+  for (const i of inscripciones) {
+    const a = porId[i.actividad_id]
+    correos.push({
+      id: id(), inscripcion_id: i.id, actividad_id: a.id, para: mask(i.correo),
+      asunto: `Tu código de entrada: ${i.codigo} · ${a.titulo}`,
+      cuerpo: `Hola, ${i.nombre}:\n\nConfirmaste tu asistencia a «${a.titulo}».\n\nTu código de entrada es: ${i.codigo}\n\nMuéstralo en la entrada para que Talento Humano registre tu asistencia.\n\nKult Equipos · Talento Humano`,
+      estado: 'simulado', detalle: 'Dato de ejemplo (Industrias Delta).', creado_en: i.creada_en,
+    })
+  }
+  const minutos = (a, m) => { const d = new Date(`${a.fecha}T${a.hora}:00-04:00`); d.setMinutes(d.getMinutes() + m); return d.toISOString() }
+  for (const a of actividades.filter(x => x.fecha < hoy)) {
+    const asis = inscripciones.filter(i => i.actividad_id === a.id && i.asistio)
+    asis.forEach((i, k) => {
+      validaciones.push({ id: id(), actividad_id: a.id, codigo: i.codigo, resultado: 'valido', nombre: i.nombre, area: i.area, creada_en: minutos(a, -10 + Math.floor(k * 35 / Math.max(1, asis.length))) })
+      if (r2() < 0.04) validaciones.push({ id: id(), actividad_id: a.id, codigo: i.codigo, resultado: 'repetido', nombre: i.nombre, area: i.area, creada_en: minutos(a, 30) })
+    })
+    const malos = 1 + Math.floor(r2() * 3)
+    for (let k = 0; k < malos; k++) {
+      const c = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(r2() * 32)]).join('')
+      validaciones.push({ id: id(), actividad_id: a.id, codigo: c, resultado: 'invalido', nombre: '', area: '', creada_en: minutos(a, Math.floor(r2() * 20)) })
+    }
+  }
+  return { actividades, inscripciones, opiniones, correos, validaciones }
 }

@@ -6,14 +6,14 @@ import { generarDatos, personaDe } from './demoData'
 
 const URL = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
-const COLS_INS = 'id, actividad_id, persona, nombre, area, intereses, codigo, asistio, creada_en'
+const COLS_INS = 'id, actividad_id, persona, nombre, correo_mascara, area, intereses, codigo, asistio, creada_en'
 const forzarDemo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo')
 
 export const supabase = URL && KEY && !forzarDemo ? createClient(URL, KEY) : null
 export const modo = supabase ? 'supabase' : 'demo'
 
 // ---------- modo demo (navegador) ----------
-const LS = 'kult-equipos-demo-v3'
+const LS = 'kult-equipos-demo-v4'
 function leer() {
   try {
     const raw = localStorage.getItem(LS)
@@ -23,6 +23,12 @@ function leer() {
   guardar(datos)
   return datos
 }
+// En modo demo el correo se enmascara igual que en la base de datos.
+export function mascara(correo = '') {
+  const [u, d] = correo.split('@')
+  return u ? `${u[0]}***@${d}` : ''
+}
+const conMascara = (i) => ({ ...i, correo_mascara: i.correo_mascara || mascara(i.correo) })
 function guardar(d) { try { localStorage.setItem(LS, JSON.stringify(d)) } catch { /* ignorar */ } }
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random())
 const codigo = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
@@ -70,7 +76,7 @@ export async function listarInscripciones(actividadId) {
     if (actividadId) consulta = consulta.eq('actividad_id', actividadId)
     return q(consulta)
   }
-  const todas = leer().inscripciones
+  const todas = leer().inscripciones.map(conMascara)
   return actividadId ? todas.filter(i => i.actividad_id === actividadId) : todas
 }
 
@@ -83,7 +89,7 @@ export async function inscribir(i) {
   }
   const nueva = { ...datos, id: uuid(), persona: personaDe(datos.correo), codigo: codigo(), asistio: false, creada_en: new Date().toISOString() }
   d.inscripciones.push(nueva); guardar(d)
-  return nueva
+  return conMascara(nueva)
 }
 
 export async function marcarAsistencia(id, asistio) {
@@ -110,6 +116,62 @@ export async function opinar(o) {
   const nueva = { ...o, id: uuid(), creada_en: new Date().toISOString() }
   d.opiniones.push(nueva); guardar(d)
   return nueva
+}
+
+// ---------- Correos ----------
+// Envía (o simula) el correo con el código de entrada. En Supabase lo hace la
+// función del servidor «enviar-correo», que es la única que puede leer el correo completo.
+export async function enviarCorreoCodigo(inscripcion, actividad) {
+  if (supabase) {
+    const { data, error } = await supabase.functions.invoke('enviar-correo', { body: { inscripcion_id: inscripcion.id } })
+    if (error) throw new Error('No se pudo enviar el correo. Intenta reenviarlo desde el panel.')
+    if (data?.error) throw new Error(data.error)
+    return data
+  }
+  const d = leer(); d.correos ||= []
+  const fila = {
+    id: uuid(), inscripcion_id: inscripcion.id, actividad_id: actividad.id, para: conMascara(inscripcion).correo_mascara,
+    asunto: `Tu código de entrada: ${inscripcion.codigo} · ${actividad.titulo}`,
+    cuerpo: `Hola, ${inscripcion.nombre}:\n\nConfirmaste tu asistencia a «${actividad.titulo}».\n\nTu código de entrada es: ${inscripcion.codigo}\n\nMuéstralo en la entrada para que Talento Humano registre tu asistencia.\n\nKult Equipos · Talento Humano`,
+    estado: 'simulado', detalle: 'Modo demo: el correo se registra sin enviarse.', creado_en: new Date().toISOString(),
+  }
+  d.correos.push(fila); guardar(d)
+  return fila
+}
+
+export async function listarCorreos(actividadId) {
+  if (supabase) {
+    let c = supabase.from('correos').select('*').order('creado_en', { ascending: false }).limit(2000)
+    if (actividadId) c = c.eq('actividad_id', actividadId)
+    return q(c)
+  }
+  const todos = [...(leer().correos || [])].sort((a, b) => b.creado_en.localeCompare(a.creado_en))
+  return actividadId ? todos.filter(x => x.actividad_id === actividadId) : todos
+}
+
+// ---------- Validación de códigos ----------
+// Busca el código entre las confirmaciones de la actividad, marca la asistencia
+// si corresponde y deja constancia de cada intento (válido, repetido o inválido).
+export async function validarCodigo(actividadId, codigoEscrito) {
+  const c = codigoEscrito.trim().toUpperCase()
+  const ins = await listarInscripciones(actividadId)
+  const x = ins.find(y => y.codigo === c)
+  const resultado = !x ? 'invalido' : x.asistio ? 'repetido' : 'valido'
+  if (resultado === 'valido') await marcarAsistencia(x.id, true)
+  const fila = { actividad_id: actividadId, codigo: c || '(vacío)', resultado, nombre: x?.nombre || '', area: x?.area || '' }
+  if (supabase) await q(supabase.from('validaciones').insert(fila))
+  else { const d = leer(); d.validaciones ||= []; d.validaciones.push({ ...fila, id: uuid(), creada_en: new Date().toISOString() }); guardar(d) }
+  return { resultado, inscripcion: x || null, codigo: c }
+}
+
+export async function listarValidaciones(actividadId) {
+  if (supabase) {
+    let c = supabase.from('validaciones').select('*').order('creada_en', { ascending: false }).limit(2000)
+    if (actividadId) c = c.eq('actividad_id', actividadId)
+    return q(c)
+  }
+  const todas = [...(leer().validaciones || [])].sort((a, b) => b.creada_en.localeCompare(a.creada_en))
+  return actividadId ? todas.filter(x => x.actividad_id === actividadId) : todas
 }
 
 export function reiniciarDemo() {
