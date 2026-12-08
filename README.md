@@ -7,9 +7,12 @@ Estudiante: **Santiago Ignacio Osorio Valdés** · Profesor: Gabriel Toro · 202
 
 🔗 **App en vivo:** https://kult-equipos-ucab.netlify.app
 
+- Portales (trabajador y RRHH): https://kult-equipos-ucab.netlify.app/#/portales
 - Vista del trabajador: https://kult-equipos-ucab.netlify.app/#/actividades
 - Panel de RRHH: https://kult-equipos-ucab.netlify.app/#/rrhh
 - Formación en seguridad y salud: https://kult-equipos-ucab.netlify.app/#/rrhh/sst
+- Validación de códigos: https://kult-equipos-ucab.netlify.app/#/rrhh/codigos
+- Correos enviados: https://kult-equipos-ucab.netlify.app/#/rrhh/correos
 - Clima y participación: https://kult-equipos-ucab.netlify.app/#/rrhh/clima
 - Modo demo sin conexión (plan B): https://kult-equipos-ucab.netlify.app/?demo
 
@@ -23,12 +26,14 @@ Una app web inspirada en Kult (app venezolana de eventos) con dos vistas:
 
 **Para el trabajador**
 - Ve las actividades próximas y confirma su asistencia con nombre, correo, área e intereses.
-- Recibe un **código personal de entrada**.
+- Recibe un **código personal de entrada** en pantalla y **por correo**.
 - Después de la actividad, la califica de 1 a 5 y deja un comentario **anónimo** (solo se guarda su área).
 
 **Para RRHH**
 - Crea actividades (tipo, fecha, lugar, cupo y área a la que van dirigidas) y comparte el enlace.
-- **Control de entrada**: valida el código de cada trabajador y marca la asistencia.
+- **Portales**: cada usuario entra a su espacio (Trabajador o RRHH), conectados a la misma base de datos.
+- **Validación de códigos**: en la entrada, la app distingue códigos válidos, ya usados e inexistentes, marca la asistencia y guarda el historial de cada intento.
+- **Correos enviados**: bandeja con cada correo que mandó la app (dirección enmascarada), con su estado y la opción de reenviar.
 - **Formación obligatoria en seguridad y salud laboral (LOPCYMAT)**: las charlas de tipo «Seguridad y salud» suman horas a cada trabajador con entrada validada. RRHH fija la meta de horas, ve quién está atrasado y qué área va peor, descarga el reporte en CSV para una inspección y emite una constancia imprimible por trabajador.
 - **Tablero de clima** con análisis automático:
   - *Lectura de clima*: clasifica cada comentario como positivo, neutro o negativo (análisis de sentimiento con un léxico en español) y calcula un índice de −100 a +100.
@@ -42,7 +47,7 @@ Una app web inspirada en Kult (app venezolana de eventos) con dos vistas:
 |---|---|
 | **Claude Code** | Todo el código se construyó desde la terminal con Claude Code. |
 | **React + Vite** | Interfaz web (frontend). |
-| **Supabase** | Base de datos Postgres: tablas `actividades`, `inscripciones` y `opiniones`, con validaciones y políticas RLS. |
+| **Supabase** | Base de datos Postgres (tablas `actividades`, `inscripciones`, `opiniones`, `correos` y `validaciones`, con políticas RLS) y la función del servidor `enviar-correo`. |
 | **GitHub** | Repositorio con el historial de construcción. |
 | **Netlify** | Despliegue público; cada cambio en `main` se publica solo. |
 
@@ -53,6 +58,12 @@ El esquema está en [`supabase/schema.sql`](supabase/schema.sql):
 - **actividades**: título, tipo, descripción, fecha, hora, duración en horas, lugar, cupo y área dirigida.
 - **inscripciones**: actividad, nombre, correo, área, intereses, código de entrada y si asistió. Un mismo correo no puede confirmar dos veces la misma actividad. La columna `persona` (hash del correo) permite sumar las horas de cada trabajador sin exponer su correo.
 - **opiniones**: actividad, área, puntaje de 1 a 5 y comentario (anónimas).
+- **correos**: cada correo enviado con el código de entrada (destinatario enmascarado, asunto, texto y estado: enviado, simulado o error). Solo la función del servidor puede escribir en ella.
+- **validaciones**: cada intento de validar un código en la entrada (código, resultado, trabajador y hora).
+
+### Envío de correos
+
+La función `supabase/functions/enviar-correo` lee el correo completo con la llave de servicio y lo envía con [Resend](https://resend.com). Para activar el envío real: `supabase secrets set RESEND_API_KEY=...`. Sin esa llave, el correo queda registrado como «simulado».
 
 Los datos de ejemplo son de **Industrias Delta, C.A.**, una empresa ficticia de unos 110 trabajadores ([`supabase/seed.sql`](supabase/seed.sql), generado con `node scripts/generar-seed.mjs`).
 
@@ -74,9 +85,10 @@ src/
   db.js              conexión con Supabase (y modo demo)
   analisis.js        lectura de clima, predicción de asistencia y recomendaciones
   demoData.js        datos de ejemplo de Industrias Delta
-  pages/             Inicio, Actividades, ActividadPublica, PanelRRHH,
-                     NuevaActividad, GestionActividad, FormacionSST, Clima
-supabase/            schema.sql y seed.sql
+  pages/             Inicio, Portales, Actividades, ActividadPublica, PanelRRHH,
+                     NuevaActividad, GestionActividad, Validaciones, Correos,
+                     FormacionSST, Clima
+supabase/            schema.sql, migraciones, seed.sql y functions/enviar-correo
 scripts/             generador de seed.sql
 ```
 
