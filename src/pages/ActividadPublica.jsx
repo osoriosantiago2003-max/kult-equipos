@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { obtenerActividad, listarInscripciones, inscribir, opinar } from '../db'
+import { obtenerActividad, listarInscripciones, inscribir, opinar, enviarCorreoCodigo } from '../db'
 import { esPasada } from '../analisis'
 import { AREAS, INTERESES } from '../demoData'
 import { useCarga, Estado, fechaLarga, EMOJI_TIPO } from '../util'
@@ -39,6 +39,7 @@ function FormConfirmar({ a, lleno, alConfirmar }) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [pase, setPase] = useState(null)
+  const [correo, setCorreo] = useState(null)
   const toggle = (t) => setF(v => ({ ...v, intereses: v.intereses.includes(t) ? v.intereses.filter(x => x !== t) : [...v.intereses, t] }))
 
   async function enviar(e) {
@@ -50,6 +51,8 @@ function FormConfirmar({ a, lleno, alConfirmar }) {
     try {
       const r = await inscribir({ actividad_id: a.id, ...f })
       setPase(r); alConfirmar()
+      setCorreo({ estado: 'enviando' })
+      enviarCorreoCodigo(r, a).then(c => setCorreo(c), err => setCorreo({ estado: 'error', detalle: err.message }))
     } catch (err) { setError(err.message) } finally { setEnviando(false) }
   }
 
@@ -58,7 +61,11 @@ function FormConfirmar({ a, lleno, alConfirmar }) {
       <span className="pill ok">✓ Asistencia confirmada</span>
       <p className="muted" style={{ marginBottom: 0 }}>Tu código de entrada es</p>
       <div className="codigo">{pase.codigo}</div>
-      <p className="muted small">Muéstralo en la entrada el {fechaLarga(a.fecha, a.hora)}. Guárdalo con una captura de pantalla.</p>
+      <p className="muted small">Muéstralo en la entrada el {fechaLarga(a.fecha, a.hora)}.</p>
+      {correo?.estado === 'enviando' && <div className="aviso info">✉️ Enviando tu código por correo…</div>}
+      {correo?.estado === 'enviado' && <div className="aviso ok">✉️ Te lo enviamos por correo a {correo.para}.</div>}
+      {correo?.estado === 'simulado' && <div className="aviso info">✉️ Correo registrado para {correo.para} (simulado: el servicio de correo aún no está conectado). Guarda una captura de pantalla.</div>}
+      {correo?.estado === 'error' && <div className="aviso err">No pudimos enviarte el correo. Guarda una captura de pantalla del código.</div>}
     </div>
   )
   if (lleno) return <div className="card"><h3>Cupo lleno</h3><p className="muted">Esta actividad ya alcanzó su cupo. Habla con Talento Humano si quieres entrar en lista de espera.</p></div>

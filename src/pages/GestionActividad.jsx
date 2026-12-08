@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { obtenerActividad, listarActividades, listarInscripciones, listarOpiniones, marcarAsistencia } from '../db'
+import { obtenerActividad, listarActividades, listarInscripciones, listarOpiniones, marcarAsistencia, validarCodigo, listarCorreos, listarValidaciones, enviarCorreoCodigo } from '../db'
+import { RESULTADO } from './Validaciones'
+import { hora } from './Correos'
 import { esPasada, prediccionAsistencia, resumenClima, sentimiento } from '../analisis'
 import { AREAS } from '../demoData'
 import { useCarga, Estado, fechaLarga, EMOJI_TIPO, pct } from '../util'
 
 export default function GestionActividad({ id }) {
   const { datos, cargando, error, recargar } = useCarga(async () => {
-    const [a, todas, insTodas, o] = await Promise.all([obtenerActividad(id), listarActividades(), listarInscripciones(), listarOpiniones(id)])
-    return { a, todas, insTodas, o }
+    const [a, todas, insTodas, o, correos, vals] = await Promise.all([obtenerActividad(id), listarActividades(), listarInscripciones(), listarOpiniones(id), listarCorreos(id), listarValidaciones(id)])
+    return { a, todas, insTodas, o, correos, vals }
   }, [id])
   const [codigo, setCodigo] = useState('')
   const [msg, setMsg] = useState(null)
@@ -15,7 +17,8 @@ export default function GestionActividad({ id }) {
 
   if (cargando || error) return <Estado cargando={cargando} error={error} />
   if (!datos.a) return <div className="vacio"><h2>Esta actividad no existe</h2><a className="btn" href="#/rrhh">Volver al panel</a></div>
-  const { a, todas, insTodas, o } = datos
+  const { a, todas, insTodas, o, correos, vals } = datos
+  const ultimoCorreo = Object.fromEntries([...correos].reverse().map(c => [c.inscripcion_id, c]))
   const ins = insTodas.filter(x => x.actividad_id === a.id)
   const asis = ins.filter(x => x.asistio).length
   const pasada = esPasada(a)
@@ -25,22 +28,29 @@ export default function GestionActividad({ id }) {
 
   async function validar(e) {
     e.preventDefault()
-    const c = codigo.trim().toUpperCase()
-    const x = ins.find(y => y.codigo === c)
-    if (!x) return setMsg({ t: 'err', m: `No hay ninguna confirmación con el código ${c || '(vacío)'}.` })
-    if (x.asistio) return setMsg({ t: 'info', m: `${x.nombre} ya había entrado.` })
-    try { await marcarAsistencia(x.id, true); setMsg({ t: 'ok', m: `✓ Bienvenido(a), ${x.nombre} (${x.area}).` }); setCodigo(''); recargar() }
-    catch (err) { setMsg({ t: 'err', m: err.message }) }
+    if (!codigo.trim()) return
+    try {
+      const r = await validarCodigo(a.id, codigo)
+      const x = r.inscripcion
+      if (r.resultado === 'invalido') setMsg({ t: 'err', m: `✕ No hay ninguna confirmación con el código ${r.codigo}.` })
+      else if (r.resultado === 'repetido') setMsg({ t: 'info', m: `↺ El código ${r.codigo} ya se había usado: ${x.nombre} ya había entrado.` })
+      else setMsg({ t: 'ok', m: `✓ Código válido. Bienvenido(a), ${x.nombre} (${x.area}).` })
+      setCodigo(''); recargar()
+    } catch (err) { setMsg({ t: 'err', m: err.message }) }
   }
   async function alternar(x) {
     try { await marcarAsistencia(x.id, !x.asistio); recargar() } catch (err) { setMsg({ t: 'err', m: err.message }) }
+  }
+  async function reenviar(x) {
+    try { const c = await enviarCorreoCodigo(x, a); setMsg({ t: c.estado === 'error' ? 'err' : 'ok', m: `✉️ Correo con el código ${x.codigo} ${c.estado === 'enviado' ? 'enviado' : c.estado === 'simulado' ? 'registrado (simulado)' : 'con error'} a ${c.para}.` }); recargar() }
+    catch (err) { setMsg({ t: 'err', m: err.message }) }
   }
   function copiar() {
     navigator.clipboard?.writeText(enlace).then(() => setMsg({ t: 'ok', m: 'Enlace copiado. Compártelo por correo o WhatsApp.' }), () => setMsg({ t: 'info', m: enlace }))
   }
   const porArea = AREAS.map(ar => ({ ar, n: ins.filter(x => x.area === ar).length })).filter(x => x.n)
   const maxArea = Math.max(1, ...porArea.map(x => x.n))
-  const lista = ins.filter(x => !busca || (x.nombre + x.area + x.codigo).toLowerCase().includes(busca.toLowerCase()))
+  const lista = ins.filter(x => !busca || (x.nombre + x.area + x.codigo + (x.correo_mascara || '')).toLowerCase().includes(busca.toLowerCase()))
 
   return (
     <>
@@ -67,6 +77,17 @@ export default function GestionActividad({ id }) {
             <input value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} placeholder="Ej. K7M2QX" maxLength={6} style={{ letterSpacing: '0.2em', fontWeight: 700 }} />
             <button className="btn">Validar</button>
           </div>
+          {vals.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <div className="row between small"><b>Últimas validaciones</b><a href="#/rrhh/codigos" className="muted">Ver historial →</a></div>
+              {vals.slice(0, 5).map(v => (
+                <div key={v.id} className="row between small" style={{ padding: '6px 0', borderTop: '1px solid var(--border)' }}>
+                  <span><b style={{ letterSpacing: '0.1em' }}>{v.codigo}</b> {v.nombre && <span className="muted">· {v.nombre}</span>}</span>
+                  <span><span className="muted">{hora(v.creada_en)}</span> <span className={'pill ' + RESULTADO[v.resultado][0]}>{RESULTADO[v.resultado][1]}</span></span>
+                </div>
+              ))}
+            </div>
+          )}
         </form>
         <div className="card">
           <h3>Confirmaciones por área</h3>
@@ -107,13 +128,20 @@ export default function GestionActividad({ id }) {
       <div className="card scroll-x" style={{ marginTop: 12 }}>
         {lista.length === 0 ? <div className="vacio">Sin resultados.</div> : (
           <table>
-            <thead><tr><th>Nombre</th><th>Área</th><th>Código</th><th>Asistencia</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Área</th><th>Código</th><th>Correo con el código</th><th>Asistencia</th></tr></thead>
             <tbody>
               {lista.map(x => (
                 <tr key={x.id}>
                   <td>{x.nombre}</td>
+                  <td className="muted">{x.correo_mascara}</td>
                   <td>{x.area}</td>
                   <td style={{ fontWeight: 700, letterSpacing: '0.1em' }}>{x.codigo}</td>
+                  <td>
+                    {ultimoCorreo[x.id]
+                      ? <span className={'pill ' + ({ enviado: 'ok', simulado: 'warn', error: 'bad' }[ultimoCorreo[x.id].estado])}>{({ enviado: '✓ Enviado', simulado: '◌ Simulado', error: '✕ Error' })[ultimoCorreo[x.id].estado]}</span>
+                      : <span className="muted small">Sin enviar</span>}
+                    {' '}<button className="btn sm ghost" onClick={() => reenviar(x)}>Reenviar</button>
+                  </td>
                   <td><button className={'btn sm ' + (x.asistio ? '' : 'ghost')} onClick={() => alternar(x)}>{x.asistio ? '✓ Asistió' : 'Marcar'}</button></td>
                 </tr>
               ))}

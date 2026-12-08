@@ -20,7 +20,8 @@ export default function Inicio() {
             los trabajadores confirman desde el teléfono, la entrada se valida con un código y, al terminar, la app lee lo que opinó la gente para medir el clima.
           </p>
           <div className="row">
-            <a className="btn" href="#/rrhh">Entrar como RRHH</a>
+            <a className="btn" href="#/portales">Elegir portal</a>
+            <a className="btn ghost" href="#/rrhh">Entrar como RRHH</a>
             <a className="btn ghost" href="#/actividades">Ver actividades como trabajador</a>
           </div>
         </div>
@@ -39,8 +40,8 @@ export default function Inicio() {
       <div className="grid g3">
         {[
           ['RRHH crea la actividad', 'Tipo, fecha, lugar, cupo y a qué área va dirigida. Queda publicada al instante.'],
-          ['El trabajador confirma', 'Elige la actividad, deja su área e intereses y recibe un código personal de entrada.'],
-          ['Se valida la asistencia', 'En la puerta, RRHH busca el código y marca quién asistió. Sin listas en papel.'],
+          ['El trabajador confirma', 'Elige la actividad, deja su área e intereses y recibe por correo un código personal de entrada.'],
+          ['Se valida la asistencia', 'En la puerta, RRHH valida el código: la app detecta si es válido, si ya se usó o si no existe, y guarda cada intento.'],
           ['La gente opina', 'Al terminar, cada asistente califica de 1 a 5 y deja un comentario, de forma anónima.'],
           ['La app lee el clima', 'Clasifica los comentarios como positivos, neutros o negativos y detecta los temas que se repiten.'],
           ['RRHH decide con datos', 'Predicción de asistencia, alcance por área y recomendaciones de qué organizar después.'],
