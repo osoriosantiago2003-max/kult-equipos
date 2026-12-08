@@ -177,3 +177,18 @@ export async function listarValidaciones(actividadId) {
 export function reiniciarDemo() {
   try { localStorage.removeItem(LS) } catch { /* ignorar */ }
 }
+
+// Tiempo real: avisa cuando entra una fila nueva en `tabla`. Devuelve la función para dejar de escuchar.
+// Con Supabase usa Realtime; en modo demo escucha los cambios del navegador entre pestañas.
+export function escucharNuevos(tabla, alLlegar) {
+  if (supabase) {
+    const canal = supabase
+      .channel('en-vivo-' + tabla + '-' + Math.random().toString(36).slice(2))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: tabla }, (p) => alLlegar(p.new))
+      .subscribe()
+    return () => { supabase.removeChannel(canal) }
+  }
+  const f = (e) => { if (e.key === LS) alLlegar(null) }
+  window.addEventListener('storage', f)
+  return () => window.removeEventListener('storage', f)
+}

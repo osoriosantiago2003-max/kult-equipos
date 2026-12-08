@@ -141,3 +141,13 @@ tr:last-child td { border-bottom: 0; }
 .resultado.warn { background: rgba(255,215,0,0.1); color: var(--warning); }
 .resultado.bad { background: rgba(255,51,64,0.12); color: #ff7a82; }
 .resultado div:not(.big) { color: var(--fg); }
+
+/* Tiempo real */
+.en-vivo { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--success); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; }
+.en-vivo i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: latido 1.6s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: .35; } }
+.aviso.llega { animation: entra .35s ease-out; }
+.correo.recien { animation: destello 2.4s ease-out; }
+@keyframes entra { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes destello { from { background: rgba(255,20,147,0.35); } }
+@media (prefers-reduced-motion: reduce) { .en-vivo i, .aviso.llega, .correo.recien { animation: none; } }

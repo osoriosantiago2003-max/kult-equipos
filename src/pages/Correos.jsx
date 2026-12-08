@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { listarCorreos, listarActividades } from '../db'
+import { useState, useEffect } from 'react'
+import { listarCorreos, listarActividades, escucharNuevos } from '../db'
 import { useCarga, Estado } from '../util'
 
 const ESTADO = {
@@ -15,12 +15,18 @@ export function hora(iso) {
 
 // Bandeja de correos: todo lo que la app le ha escrito a los trabajadores.
 export default function Correos() {
-  const { datos, cargando, error } = useCarga(async () => {
+  const { datos, cargando, error, recargar } = useCarga(async () => {
     const [c, a] = await Promise.all([listarCorreos(), listarActividades()])
     return { c, a }
   })
   const [filtro, setFiltro] = useState('')
   const [abierto, setAbierto] = useState(null)
+  const [nuevo, setNuevo] = useState(null)
+  // En vivo: cuando un trabajador confirma, su correo aparece aquí sin recargar.
+  useEffect(() => escucharNuevos('correos', async (fila) => {
+    await recargar()
+    if (fila) { setNuevo(fila.id); setAbierto(fila.id); setTimeout(() => setNuevo(null), 6000) }
+  }), [recargar])
   if (cargando || error) return <Estado cargando={cargando} error={error} />
   const titulos = Object.fromEntries(datos.a.map(a => [a.id, a.titulo]))
   const lista = datos.c.filter(x => !filtro || x.actividad_id === filtro)
@@ -29,7 +35,11 @@ export default function Correos() {
 
   return (
     <>
-      <h1 style={{ marginTop: 28 }}>Correos enviados</h1>
+      <div className="row between" style={{ marginTop: 28, alignItems: 'center' }}>
+        <h1 style={{ margin: 0 }}>Correos enviados</h1>
+        <span className="en-vivo"><i /> En vivo</span>
+      </div>
+      {nuevo && <div className="aviso ok llega">✉️ Acaba de llegar un correo nuevo</div>}
       <p className="muted" style={{ marginTop: 0, maxWidth: 680 }}>
         Cada vez que un trabajador confirma, la app le envía un correo con su código de entrada. Por privacidad,
         RRHH ve la dirección enmascarada: el correo completo solo lo lee la función del servidor que hace el envío.
@@ -53,7 +63,7 @@ export default function Correos() {
         <div className="card scroll-y" style={{ maxHeight: 560, padding: 0 }}>
           {lista.length === 0 && <div className="vacio">Todavía no hay correos.</div>}
           {lista.slice(0, 200).map(x => (
-            <button key={x.id} className={'correo ' + (x.id === abierto ? 'on' : '')} onClick={() => setAbierto(x.id)}>
+            <button key={x.id} className={'correo ' + (x.id === abierto ? 'on ' : '') + (x.id === nuevo ? 'recien' : '')} onClick={() => setAbierto(x.id)}>
               <div className="row between small"><b>{x.para}</b><span className="muted">{hora(x.creado_en)}</span></div>
               <div className="small" style={{ margin: '3px 0' }}>{x.asunto}</div>
               <div className="row between small"><span className="muted">{titulos[x.actividad_id] || ''}</span><span className={'pill ' + ESTADO[x.estado][0]}>{ESTADO[x.estado][1]}</span></div>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { listarActividades, listarValidaciones, validarCodigo } from '../db'
+import { useState, useEffect } from 'react'
+import { listarActividades, listarValidaciones, validarCodigo, escucharNuevos } from '../db'
 import { esPasada } from '../analisis'
 import { useCarga, Estado, fechaLarga } from '../util'
 import { hora } from './Correos'
@@ -20,6 +20,8 @@ export default function Validaciones() {
   const [codigo, setCodigo] = useState('')
   const [ultimo, setUltimo] = useState(null)
   const [enviando, setEnviando] = useState(false)
+  // En vivo: si otra persona valida en otra puerta, el historial se actualiza solo.
+  useEffect(() => escucharNuevos('validaciones', () => recargar()), [recargar])
   if (cargando || error) return <Estado cargando={cargando} error={error} />
 
   const proximas = datos.a.filter(x => !esPasada(x))
